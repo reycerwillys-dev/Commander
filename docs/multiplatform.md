@@ -7,10 +7,11 @@ read_when:
 
 # Commander Multiplatform Tracking
 
-## Current Status (November 11, 2025)
-- **Supported platforms:** macOS 14+, iOS 17+, tvOS 17+, watchOS 10+, visionOS 1.0+ via `Package.swift` declarations; Linux remains unrestricted because SwiftPM only constrains Apple-family targets explicitly. Windows and Android are intentionally unsupported.
-- **Portability audit:** Commander exclusively depends on `Foundation` and concurrency features already available in Swift 6, so no conditional compilation was required.
+## Current Status (August 12, 2026)
+- **Supported platforms:** macOS 12+, iOS 17+, tvOS 17+, watchOS 10+, visionOS 1.0+ via `Package.swift` declarations; Linux remains unrestricted because SwiftPM only constrains Apple-family targets explicitly. Windows and Android are intentionally unsupported.
+- **Portability audit:** Commander exclusively depends on `Foundation`, the Swift standard library, and concurrency features available on macOS 12. A Swift 6.2 compile and runtime audit found no source-level API that requires macOS 13 or 14, so no conditional compilation is required.
 - **Testing coverage:** `CommanderTests` run natively on macOS and Linux. Apple simulator builds validate the iOS/tvOS/watchOS triples. Windows and Android are not part of our CI story.
+- **Monterey verification:** `Scripts/test-macos12.sh` builds an x86_64 library and smoke-test executable with deployment target `macOS 12.0`, type-checks the Swift Testing suite when the installed toolchain includes it, verifies the Mach-O minimum OS, and runs the smoke test without GUI or Keychain access.
 
 > ¹ See [Swift Package Manager Platform Support](https://developer.apple.com/documentation/swift_packages/supportedplatform), which documents that only Apple OS minimums are declared in `Package.swift` and other platforms remain unconstrained.
 
@@ -18,13 +19,15 @@ read_when:
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Declare Apple platform minimums in `Package.swift` | ✅ | Uses `.macOS(.v14)`, `.iOS(.v17)`, `.tvOS(.v17)`, `.watchOS(.v10)`, `.visionOS(.v1)`
+| Declare Apple platform minimums in `Package.swift` | ✅ | Uses `.macOS(.v12)`, `.iOS(.v17)`, `.tvOS(.v17)`, `.watchOS(.v10)`, `.visionOS(.v1)`
 | Verify Linux portability of sources/tests | ✅ | Host-only APIs avoided; runs via `swift test --package-path Commander` on Linux
 | Validate Apple simulator builds | ✅ | `swift build --build-tests` with `-Xswiftc -sdk …`/`-Xswiftc -target …` for iOS/tvOS/watchOS as described [on Swift Forums](https://forums.swift.org/t/how-to-build-ios-apps-on-linux-with-swift-package/66601/3)
 | Standalone Commander workflow | ✅ | `.github/workflows/commander-multiplatform.yml` fan-out matrix covers macOS, Apple simulators, and Linux
+| Validate Intel macOS 12 build/runtime | ✅ | `Scripts/test-macos12.sh` uses Swift 6.2 and `x86_64-apple-macosx12.0`
 
 ## CI Design Highlights
 - **macOS host tests:** Run `swift test` directly on `macos-latest` (currently the macOS 15 Sonoma image announced [here](https://github.blog/changelog/2025-04-10-github-actions-macos-15-and-windows-2025-images-are-now-generally-available/)).
+- **Intel Monterey compatibility:** Run `SWIFTC=/path/to/swift-6.2/usr/bin/swiftc Scripts/test-macos12.sh` on macOS 12. The bundled Swift Testing runtime in the standalone Swift 6.2 toolchain has a newer deployment target, so the script type-checks those tests and separately runs a dependency-free Commander smoke test on Monterey.
 - **Apple simulator builds:** Each matrix entry resolves the proper SDK via `xcrun --sdk <name> --show-sdk-path` and then runs `xcrun --sdk <name> swift build --build-tests --triple <target> --sdk <path>` so both Swift and Clang honor the simulator sysroot.
 - **Linux:** We use `SwiftyLab/setup-swift@v1` with Ubuntu 24.04 targeting Swift 6.2. Windows coverage was dropped, so no WinGet/compnerd steps remain.
 ## Follow-Ups

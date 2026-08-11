@@ -2,6 +2,12 @@
 
 All notable changes to Commander will be documented in this file.
 
+## [Unreleased]
+
+### Platform/CI
+- Lower the declared macOS deployment target from macOS 14 to macOS 12.
+- Add an Intel Monterey build and runtime smoke test for Swift 6.2.
+
 ## [0.2.2] - 2026-04-28
 
 ### Changed
